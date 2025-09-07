@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoEditPro - Gerador de Edits Profissionais</title>
+    <style>
+        :root {
+            --cor-primaria: #6366f1; /* Roxo moderno */
+            --cor-secundaria: #1e293b; /* Azul quase preto */
+            --cor-destaque: #f97316; /* Laranja */
+            --cor-texto: #f1f5f9; /* Branco gelo */
+            --cor-fundo: #0f172a; /* Azul muito escuro */
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(to bottom right, var(--cor-fundo), #1e293b);
+            color: var(--cor-texto);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            padding: 2rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, var(--cor-primaria), var(--cor-destaque));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            display: inline-block;
+        }
+
+        .subtitulo {
+            font-size: 1.2rem;
+            opacity: 0.8;
+        }
+
+        .card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        h2 {
+            margin-bottom: 1.5rem;
+            color: var(--cor-primaria);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .upload-area {
+            border: 2px dashed rgba(255, 255, 255, 0.3);
+            border-radius: 12px;
+            padding: 3rem 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 1.5rem;
+        }
+
+        .upload-area:hover {
+            border-color: var(--cor-primaria);
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .upload-area i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            color: var(--cor-primaria);
+        }
+
+        .upload-text {
+            margin-bottom: 1rem;
+        }
+
+        .btn {
+            background: linear-gradient(to right, var(--cor-primaria), var(--cor-destaque));
+            color: white;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        .preview-area {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .preview-card video {
+            width: 100%;
+            border-radius: 8px;
+            background: black;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        select, input {
+            flex: 1;
+            min-width: 200px;
+            background: rgba(0, 0, 0, 0.3);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 0.8rem;
+            border-radius: 8px;
+        }
+
+        .progresso {
+            background: rgba(0, 0, 0, 0.3);
+            height: 10px;
+            border-radius: 5px;
+            overflow: hidden;
+            margin: 1.5rem 0;
+        }
+
+        .barra-progresso {
+            height: 100%;
+            background: linear-gradient(to right, var(--cor-primaria), var(--cor-destaque));
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .resultado-area {
+            text-align: center;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 4rem;
+            opacity: 0.6;
+            font-size: 0.9rem;
+        }
+
+        /* Responsividade */
+        @media (max-width: 768px) {
+            .preview-area {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 2.5rem;
+            }
+        }
+    </style>
+    <!-- FFmpeg para WebAssembly (versão para navegador) -->
+    <script src="https://unpkg.com/@ffmpeg/ffmpeg@0.11.6/dist/ffmpeg.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>AutoEditPro</h1>
+            <p class="subtitulo">Seu gerador de edits profissionais. Simples, rápido e poderoso.</p>
+        </header>
+
+        <main>
+            <div class="card">
+                <h2>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                    </svg>
+                    Passo 1: Seu Vídeo
+                </h2>
+                <div class="upload-area" id="upload-area">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="17 8 12 3 7 8"/>
+                        <line x1="12" y1="3" x2="12" y2="15"/>
+                    </svg>
+                    <p class="upload-text">Arraste um vídeo aqui ou clique para selecionar</p>
+                    <p class="subtitulo">(Idealmente com 0:59 ou 0:60 de duração)</p>
+                    <button class="btn" id="select-video-btn">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 5v14"/>
+                            <path d="M5 12h14"/>
+                        </svg>
+                        Selecionar Vídeo
+                    </button>
+                    <input type="file" id="file-input" accept="video/*">
+                </div>
+                
+                <div id="video-preview-container" class="hidden">
+                    <h2>Pré-visualização</h2>
+                    <div class="preview-area">
+                        <div class="preview-card">
+                            <h3>Vídeo Original</h3>
+                            <video id="video-original" controls></video>
+                        </div>
+                        <div class="preview-card">
+                            <h3>Edit Gerado</h3>
+                            <video id="video-edit" controls></video>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card hidden" id="edit-controls">
+                <h2>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M12 8v8"/>
+                        <path d="M8 12h8"/>
+                    </svg>
+                    Passo 2: Estilo do Edit
+                </h2>
+                <div class="controls">
+                    <select id="estilo-select">
+                        <option value="">Selecione um estilo...</option>
+                        <option value="rapido">Cortes Rápidos (TikTok/Shorts)</option>
+                        <option value="epico">Épico/Lento</option>
+                        <option value="transicoes">Transições Suaves</option>
+                        <option value="pretoebranco">Preto e Branco Estético</option>
+                    </select>
+                    
+                    <select id="musica-select">
+                        <option value="">Adicionar música de fundo...</option>
+                        <option value="eletronica">Eletrônica (Sem Direitos)</option>
+                        <option value="lofi">Lo-Fi (Sem Direitos)</option>
+                        <option value="hiphop">Hip Hop (Sem Direitos)</option>
+                    </select>
+                </div>
+                
+                <button class="btn" id="gerar-edit-btn">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <path d="M12 12v4"/>
+                        <path d="M12 18v-1"/>
+                    </svg>
+                    Gerar Edit Automaticamente
+                </button>
+            </div>
+
+            <div class="card hidden" id="processamento-area">
+                <h2>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
+                    </svg>
+                    Processando seu Edit...
+                </h2>
+                <div class="progresso">
+                    <div class="barra-progresso" id="barra-progresso"></div>
+                </div>
+                <p id="status-text">Inicializando...</p>
+            </div>
+
+            <div class="card hidden" id="resultado-area">
+                <div class="resultado-area">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--cor-destaque);">
+                        <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                    <h2>Edit Finalizado!</h2>
+                    <p>Seu vídeo editado está pronto para baixar e compartilhar.</p>
+                    <button class="btn" id="download-btn">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/>
+                            <line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                        Baixar Edit
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <p>AutoEditPro © 2023 - Transformando vídeos comuns em edits profissionais</p>
+        </footer>
+    </div>
+
+    <script>
+        // Elementos da DOM
+        const fileInput = document.getElementById('file-input');
+        const selectVideoBtn = document.getElementById('select-video-btn');
+        const uploadArea = document.getElementById('upload-area');
+        const videoOriginal = document.getElementById('video-original');
+        const videoEdit = document.getElementById('video-edit');
+        const videoPreviewContainer = document.getElementById('video-preview-container');
+        const editControls = document.getElementById('edit-controls');
+        const estiloSelect = document.getElementById('estilo-select');
+        const musicaSelect = document.getElementById('musica-select');
+        const gerarEditBtn = document.getElementById('gerar-edit-btn');
+        const processamentoArea = document.getElementById('processamento-area');
+        const resultadoArea = document.getElementById('resultado-area');
+        const barraProgresso = document.getElementById('barra-progresso');
+        const statusText = document.getElementById('status-text');
+        const downloadBtn = document.getElementById('download-btn');
+
+        // Event Listeners
+        selectVideoBtn.addEventListener('click', () => fileInput.click());
+        uploadArea.addEventListener('click', () => fileInput.click());
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = 'var(--cor-primaria)';
+            uploadArea.style.background = 'rgba(99, 102, 241, 0.1)';
+        });
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.style.borderColor = 'rgba(255, 255, 255, 0.3)';
+            uploadArea.style.background = 'transparent';
+        });
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            if (e.dataTransfer.files.length) {
+                handleVideoFile(e.dataTransfer.files[0]);
+            }
+        });
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files.length) {
+                handleVideoFile(fileInput.files[0]);
+            }
+        });
+        gerarEditBtn.addEventListener('click', processarEdit);
+        downloadBtn.addEventListener('click', baixarVideo);
+
+        // Função para lidar com o arquivo de vídeo
+        function handleVideoFile(file) {
+            if (!file.type.includes('video')) {
+                alert('Por favor, selecione um arquivo de vídeo.');
+                return;
+            }
+
+            const videoURL = URL.createObjectURL(file);
+            videoOriginal.src = videoURL;
+            videoPreviewContainer.classList.remove('hidden');
+            editControls.classList.remove('hidden');
+
+            // Rola a página para mostrar o preview
+            videoPreviewContainer.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Função principal para processar o edit
+        async function processarEdit() {
+            const estilo = estiloSelect.value;
+            const musica = musicaSelect.value;
+
+            if (!estilo) {
+                alert('Por favor, selecione um estilo para o edit.');
+                return;
+            }
+
+            // Mostra a área de processamento
+            processamentoArea.classList.remove('hidden');
+            gerarEditBtn.disabled = true;
+            editControls.scrollIntoView({ behavior: 'smooth' });
+
+            try {
+                // Simulação de processamento (substituir por FFmpeg.wasm)
+                statusText.textContent = "Inicializando FFmpeg...";
+                barraProgresso.style.width = '10%';
+
+                // Aqui viria o código real com FFmpeg.wasm
+                // Por enquanto, vamos simular o processo
+                
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                statusText.textContent = "Analisando vídeo...";
+                barraProgresso.style.width = '30%';
+                
+                await new Promise(resolve => setTimeout(resolve, 1500));
+                statusText.textContent = "Aplicando efeitos...";
+                barraProgresso.style.width = '60%';
+                
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                statusText.textContent = "Processando áudio...";
+                barraProgresso.style.width = '80%';
+                
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                statusText.textContent = "Finalizando...";
+                barraProgresso.style.width = '100%';
+                
+                await new Promise(resolve => setTimeout(resolve, 500));
+                
+                // Simula o término do processamento
+                processamentoArea.classList.add('hidden');
+                resultadoArea.classList.remove('hidden');
+                
+                // Usa o mesmo vídeo como simulação (numa implementação real, seria o vídeo processado)
+                videoEdit.src = videoOriginal.src;
+                resultadoArea.scrollIntoView({ behavior: 'smooth' });
+                
+            } catch (error) {
+                console.error('Erro ao processar o vídeo:', error);
+                statusText.textContent = "Erro no processamento. Veja o console para detalhes.";
+            } finally {
+                gerarEditBtn.disabled = false;
+            }
+        }
+
+        // Função para baixar o vídeo (simulação)
+        function baixarVideo() {
+            alert('Na versão final, isso baixaria o vídeo editado. No momento é apenas uma simulação.');
+            
+            // Num cenário real, faríamos:
+            // const a = document.createElement('a');
+            // a.href = urlDoVideoProcessado;
+            // a.download = 'meu-edit-autoeditpro.mp4';
+            // a.click();
+        }
+
+        // Nota: Para uma implementação real com FFmpeg.wasm, precisaríamos:
+        // 1. Carregar a biblioteca FFmpeg
+        // 2. Escrever funções para cortar, aplicar filtros, etc.
+        // 3. Processar o vídeo de verdade
+
+        // Exemplo básico de inicialização do FFmpeg (descomente quando implementar):
+        /*
+        const { createFFmpeg, fetchFile } = FFmpeg;
+        const ffmpeg = createFFmpeg({ log: true });
+        
+        async function loadFFmpeg() {
+            await ffmpeg.load();
+            console.log('FFmpeg carregado');
+        }
+        
+        loadFFmpeg();
+        */
+    </script>
+</body>
+                          </html>
